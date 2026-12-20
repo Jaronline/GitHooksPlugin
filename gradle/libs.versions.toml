@@ -1,0 +1,23 @@
+[versions]
+build-logic = "1.0.0"
+
+# Common
+java = "25"
+
+# Testing
+junit = "6.1.3"
+
+# Plugins
+plugin-sonar = "7.6.0.18749"
+
+[libraries]
+# Jaronline
+jaronline-build-logic = { group = "dev.jaronline.gradle", name = "gradle-build-logic", version.ref = "build-logic" }
+
+[plugins]
+sonar = { id = "org.sonarqube", version.ref = "plugin-sonar" }
+
+# Jaronline
+jaronline-formatting = { id = "dev.jaronline.formatting", version.ref = "build-logic" }
+jaronline-changelog = { id = "dev.jaronline.project.changelog", version.ref = "build-logic" }
+jaronline-project = { id = "dev.jaronline.project", version.ref = "build-logic" }

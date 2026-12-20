@@ -1,0 +1,23 @@
+root:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '*.gradle.kts'
+          - '*.lockfile'
+          - src/*
+          - src/**/*
+build-logic:
+  - changed-files:
+      - any-glob-to-any-file:
+          - build-logic/*
+          - build-logic/**/*
+gradlew:
+  - changed-files:
+      - any-glob-to-any-file:
+          - gradle/wrapper/*
+          - gradle/wrapper/**/*
+          - gradlew
+          - gradlew.bat
+versions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - gradle/libs.versions.toml

@@ -1,0 +1,43 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}|${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  changelog-and-tag:
+    permissions:
+      contents: write
+    uses: Jaronline/.github/.github/workflows/reusable-gradle-changelog-tag.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      version: ${{ inputs.version }}
+    secrets:
+      GITHUB_USER: ${{ vars.CI_USER }}
+      GITHUB_EMAIL: ${{ vars.CI_EMAIL }}
+      SSH_AUTH_KEY: ${{ secrets.CI_SSH_AUTH_KEY }}
+      SSH_SIGNING_KEY: ${{ secrets.CI_SSH_SIGNING_KEY }}
+
+  release:
+    needs: changelog-and-tag
+    permissions:
+      contents: write
+    uses: Jaronline/.github/.github/workflows/reusable-gradle-github-release.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      release-version: ${{ needs.changelog-and-tag.outputs.version }}
+      release-tag: ${{ needs.changelog-and-tag.outputs.tag }}
+      prerelease: ${{ needs.changelog-and-tag.outputs.is_prerelease }}
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

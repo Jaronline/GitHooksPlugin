@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    uses: Jaronline/.github/.github/workflows/reusable-gradle-assemble.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+
+  check:
+    uses: Jaronline/.github/.github/workflows/reusable-gradle-check.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      fetch-depth: 0
+
+  test:
+    uses: Jaronline/.github/.github/workflows/reusable-gradle-test.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+
+  sonar:
+    uses: Jaronline/.github/.github/workflows/reusable-gradle-sonar.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      coverage-report-tasks: ''
+
+  verify-lockfile:
+    name: Verify GitHub lockfile
+    uses: Jaronline/.github/.github/workflows/reusable-verify-lockfile.yml@main
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  summary:
+    name: CI Summary
+    needs:
+      - assemble
+      - check
+      - test
+      - sonar
+      - verify-lockfile
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Jaronline/.github/actions/check-workflow-results@main
+        with:
+          results: ${{ toJSON(needs.*.result) }}
