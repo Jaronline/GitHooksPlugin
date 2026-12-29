@@ -12,7 +12,9 @@ plugins {
 	alias(libs.plugins.jaronline.project)
 	alias(libs.plugins.jaronline.changelog)
 	alias(libs.plugins.jaronline.formatting)
+	`kotlin-dsl`
 	alias(libs.plugins.sonar)
+	`maven-publish`
 }
 
 if (buildProperties.projectVersion.isPresent) {
@@ -22,12 +24,54 @@ if (buildProperties.projectVersion.isPresent) {
 group = buildProperties.groupId.get()
 version = spotlessChangelog.versionNext
 
+testing {
+	@Suppress("UnstableApiUsage")
+	suites {
+		val smokeTest =
+			register<JvmTestSuite>("smokeTest") {
+				targets {
+					all {
+						testTask.configure {
+							dependsOn(tasks.publishToMavenLocal)
+							systemProperty("publishedPluginVersion", version.toString())
+						}
+					}
+				}
+			}
+
+		named<JvmTestSuite>("test") {
+			targets {
+				all {
+					testTask.configure {
+						shouldRunAfter(smokeTest)
+					}
+				}
+			}
+		}
+	}
+}
+
 sonar {
 	properties {
 		for ((key, value) in buildProperties.sonar.get().toMap()) {
 			property(key, value)
 		}
 	}
+}
+
+sourceSets {
+	configureEach {
+		java.setSrcDirs(listOf<String>())
+		resources.setSrcDirs(listOf<String>())
+	}
+}
+
+val smokeTest = sourceSets.named("smokeTest")
+
+dependencies {
+	testImplementation(junitJupiter("api", libs.versions.junit.get()))
+	testRuntimeOnly(junitJupiter("engine"))
+	testRuntimeOnly(junitPlatform("launcher"))
 }
 
 spotless {
@@ -45,12 +89,6 @@ spotless {
 		target("*/src/*/kotlin/**/*.kt")
 		baseJaronlineRules()
 	}
-}
-
-dependencies {
-	testImplementation(junitJupiter("api", libs.versions.junit.get()))
-	testRuntimeOnly(junitJupiter("engine"))
-	testRuntimeOnly(junitPlatform("launcher"))
 }
 
 repositories {
@@ -98,5 +136,16 @@ eclipse {
 	classpath {
 		isDownloadSources = true
 		isDownloadJavadoc = false
+	}
+}
+
+gradlePlugin {
+	testSourceSets(smokeTest.get())
+
+	plugins {
+		register("gitHooks") {
+			id = "dev.jaronline.git-hooks"
+			implementationClass = "dev.jaronline.gradle.git.GitHooksPlugin"
+		}
 	}
 }
