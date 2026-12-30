@@ -1,9 +1,10 @@
 name: Release
+run-name: Release Git Hooks Plugin
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: The version to release
+        description: The version to release (defaults to the next calculated version)
         required: false
 
 permissions:
@@ -41,3 +42,48 @@ jobs:
       prerelease: ${{ needs.changelog-and-tag.outputs.is_prerelease }}
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-jaronline-maven:
+    needs: changelog-and-tag
+    uses: Jaronline/.github/.github/workflows/reusable-jaronline-maven-publish.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      gradle-options: '-Pversion=${{ needs.changelog-and-tag.outputs.version }}'
+    secrets:
+      JARONLINE_MAVEN_USERNAME: ${{ secrets.JARONLINE_MAVEN_USERNAME }}
+      JARONLINE_MAVEN_PASSWORD: ${{ secrets.JARONLINE_MAVEN_PASSWORD }}
+      SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      SIGNING_KEY: ${{ secrets.GPG_KEY_CONTENTS }}
+
+  publish-github-packages:
+    needs: changelog-and-tag
+    permissions:
+      contents: write
+      packages: write
+    uses: Jaronline/.github/.github/workflows/reusable-github-packages-maven-publish.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      gradle-options: '-Pversion=${{ needs.changelog-and-tag.outputs.version }}'
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      SIGNING_KEY: ${{ secrets.GPG_KEY_CONTENTS }}
+
+  publish-maven-central:
+    needs: changelog-and-tag
+    if: needs.changelog-and-tag.outputs.is_prerelease == 'false'
+    uses: Jaronline/.github/.github/workflows/reusable-maven-central-publish.yml@main
+    with:
+      java-version: ${{ vars.JAVA_VERSION || 25 }}
+      java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      gradle-options: '-Pversion=${{ needs.changelog-and-tag.outputs.version }}'
+    secrets:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      SIGNING_KEY: ${{ secrets.GPG_KEY_CONTENTS }}
