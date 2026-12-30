@@ -9,6 +9,7 @@ junit = "6.1.3"
 
 # Plugins
 plugin-dokka = "2.3.0"
+plugin-maven-publish = "0.37.0"
 plugin-sonar = "7.6.0.18749"
 
 [libraries]
@@ -18,6 +19,8 @@ jaronline-build-logic = { group = "dev.jaronline.gradle", name = "gradle-build-l
 [plugins]
 dokka = { id = "org.jetbrains.dokka", version.ref = "plugin-dokka" }
 sonar = { id = "org.sonarqube", version.ref = "plugin-sonar" }
+# https://plugins.gradle.org/plugin/com.vanniktech.maven.publish
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "plugin-maven-publish" }
 
 # Jaronline
 jaronline-formatting = { id = "dev.jaronline.formatting", version.ref = "build-logic" }

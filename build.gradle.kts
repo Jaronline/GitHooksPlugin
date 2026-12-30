@@ -2,7 +2,12 @@ import dev.jaronline.gradle.formatting.baseJaronlineRules
 import dev.jaronline.gradle.project.changelog.defaultReleaseNotesFile
 import dev.jaronline.gradle.project.changelog.monorepoVersionPrefix
 import dev.jaronline.gradle.project.changelog.semverIntroduction
+import dev.jaronline.gradle.project.githubPackages
+import dev.jaronline.gradle.project.jaronline
 import dev.jaronline.gradle.project.versionedJaronlineManifest
+import dev.jaronline.gradle.publish.gitScm
+import dev.jaronline.gradle.publish.jaronlineDeveloper
+import dev.jaronline.gradle.publish.mitLicense
 import dev.jaronline.gradle.test.defaultTestLogging
 import dev.jaronline.gradle.test.junitJupiter
 import dev.jaronline.gradle.test.junitPlatform
@@ -14,8 +19,8 @@ plugins {
 	alias(libs.plugins.jaronline.formatting)
 	`kotlin-dsl`
 	alias(libs.plugins.dokka)
+	alias(libs.plugins.maven.publish)
 	alias(libs.plugins.sonar)
-	`maven-publish`
 }
 
 if (buildProperties.projectVersion.isPresent) {
@@ -88,17 +93,19 @@ tasks.processResources {
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-tasks.named<Jar>("sourcesJar") {
-	exclude("**/Readme.md")
-	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-	archiveClassifier.set("sources")
-}
+val sourcesJar =
+	tasks.named<Jar>("sourcesJar") {
+		exclude("**/Readme.md")
+		duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+		archiveClassifier.set("sources")
+	}
 
-tasks.named<Jar>("javadocJar") {
-	from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
-	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-	archiveClassifier.set("javadoc")
-}
+val javadocJar =
+	tasks.named<Jar>("javadocJar") {
+		from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
+		duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+		archiveClassifier.set("javadoc")
+	}
 
 spotless {
 	ratchetFrom = "origin/main"
@@ -121,6 +128,56 @@ repositories {
 	mavenCentral()
 }
 
+publishing {
+	repositories {
+		jaronline("releases") {
+			credentials(PasswordCredentials::class.java)
+		}
+
+		githubPackages("Jaronline", "GitHooksPlugins") {
+			credentials {
+				username = buildProperties.githubActor
+				password = buildProperties.githubToken
+			}
+		}
+	}
+}
+
+mavenPublishing {
+	signAllPublications()
+	publishToMavenCentral()
+	coordinates(group.toString(), base.archivesName.get(), version.toString())
+
+	pom {
+		name = buildProperties.projectName
+		description = buildProperties.projectDescription
+		inceptionYear = buildProperties.projectInceptionYear
+		url = buildProperties.githubUrl.map { "https://$it/" }
+		licenses {
+			mitLicense {
+				distribution = "repo"
+			}
+		}
+		developers {
+			jaronlineDeveloper()
+		}
+		gitScm(buildProperties.githubUrl)
+	}
+}
+
+afterEvaluate {
+	publishing {
+		publications {
+			named<MavenPublication>("pluginMaven") {
+				setArtifacts(emptyList<Any>())
+				artifact(tasks.jar)
+				artifact(sourcesJar)
+				artifact(javadocJar)
+			}
+		}
+	}
+}
+
 dependencyLocking {
 	lockAllConfigurations()
 }
@@ -134,7 +191,7 @@ changelog {
 	monorepoVersionPrefix(project)
 	semverIntroduction()
 	defaultReleaseNotesFile()
-	repositoryUrl.set(buildProperties.githubUrl)
+	repositoryUrl.set(buildProperties.githubUrl.map { "https://$it/" })
 }
 
 tasks.withType<Jar>().configureEach {
