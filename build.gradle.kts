@@ -76,7 +76,14 @@ dependencies {
 }
 
 java {
+	withSourcesJar()
 	withJavadocJar()
+}
+
+tasks.named<Jar>("sourcesJar") {
+	exclude("**/Readme.md")
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	archiveClassifier.set("sources")
 }
 
 tasks.named<Jar>("javadocJar") {
