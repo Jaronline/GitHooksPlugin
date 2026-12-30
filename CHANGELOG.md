@@ -8,8 +8,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
-- Plugin to set up git hooks from `.githooks/`
-
 ### Changed
 
 ### Deprecated
@@ -20,4 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Security
 
-[Unreleased]: https://github.com/Jaronline/GitHooksPlugin/commits
+## [0.1.0] - 2026-12-30
+
+### Added
+
+- Plugin to set up git hooks from `.githooks/`
+
+[Unreleased]: https://github.com/Jaronline/GitHooksPlugin//compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Jaronline/GitHooksPlugin//commits/v0.1.0
