@@ -80,6 +80,14 @@ java {
 	withJavadocJar()
 }
 
+tasks.jar {
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.processResources {
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 tasks.named<Jar>("sourcesJar") {
 	exclude("**/Readme.md")
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
