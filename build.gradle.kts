@@ -134,7 +134,7 @@ publishing {
 			credentials(PasswordCredentials::class.java)
 		}
 
-		githubPackages("Jaronline", "GitHooksPlugins") {
+		githubPackages("Jaronline", "GitHooksPlugin") {
 			credentials {
 				username = buildProperties.githubActor
 				password = buildProperties.githubToken
