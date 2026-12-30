@@ -25,9 +25,19 @@ jobs:
 
   test:
     uses: Jaronline/.github/.github/workflows/reusable-gradle-test.yml@main
+    strategy:
+      fail-fast: false
+      matrix:
+        test-suite:
+          - smokeTest
     with:
       java-version: ${{ vars.JAVA_VERSION || 25 }}
       java-distribution: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      test-suite: ${{ matrix.test-suite }}
+    secrets:
+      SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      SIGNING_KEY: ${{ secrets.GPG_KEY_CONTENTS }}
 
   sonar:
     uses: Jaronline/.github/.github/workflows/reusable-gradle-sonar.yml@main
