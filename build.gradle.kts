@@ -13,6 +13,7 @@ plugins {
 	alias(libs.plugins.jaronline.changelog)
 	alias(libs.plugins.jaronline.formatting)
 	`kotlin-dsl`
+	alias(libs.plugins.dokka)
 	alias(libs.plugins.sonar)
 	`maven-publish`
 }
@@ -72,6 +73,16 @@ dependencies {
 	testImplementation(junitJupiter("api", libs.versions.junit.get()))
 	testRuntimeOnly(junitJupiter("engine"))
 	testRuntimeOnly(junitPlatform("launcher"))
+}
+
+java {
+	withJavadocJar()
+}
+
+tasks.named<Jar>("javadocJar") {
+	from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	archiveClassifier.set("javadoc")
 }
 
 spotless {
